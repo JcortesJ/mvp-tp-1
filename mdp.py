@@ -46,7 +46,7 @@ def main():
     walker.walk(printer, tree)
     print("MDP:")
     print(printer.mdp.transitions)
-    simulated = printer.mdp.simulate()
+    simulated = printer.mdp.simulate(show=True)
     print(f'Simulated states in order: {simulated}')
 
 if __name__ == '__main__':
