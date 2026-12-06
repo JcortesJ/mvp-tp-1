@@ -1,20 +1,24 @@
-from ast import List
-from operator import truediv
-import random
 import io
-from graphviz import Digraph
-import matplotlib.pyplot as plt
-import matplotlib.image as mpimg
+import random
+from ast import List
 
+import matplotlib.image as mpimg
+import matplotlib.pyplot as plt
+from graphviz import Digraph
 
 
 class MDP:
     def __init__(self):
-        self.states = None
+        self.states = {}
         self.actions = None
         self.initial_state = None
         self.initial_distribution = None
         self.transitions = {}
+        self.reward = 0
+
+    @property
+    def has_reward(self):
+        return any(reward is not None for reward in self.states.values())
 
     def set_initial_state(self, initial_state):
         self.initial_state = initial_state
@@ -22,18 +26,26 @@ class MDP:
     def set_initial_distribution(self, initial_distribution):
         self.initial_distribution = initial_distribution
 
-        
-    def set_states(self, states):
-        self.states = states
+    def set_states(self, states, rewards = None):
+
+        values = [None for _ in range(len(states))] if not rewards else rewards
+        self.states = dict(zip(states, values))
         self.initial_state = states[0]
 
     def set_actions(self, actions):
         self.actions = actions
-        
+
+    def update_rewards(self, ids, weights):
+        if len(ids) != len(weights):
+            raise ValueError("ids and weights lengths do not correspond")
+        for i in range(len(ids)):
+            self.states[ids[i]] = weights[i]
+
+
 
     def add_transition(self, state1:str, states:List, weights:List, action:str):
         """Add a transition using a defined action from a source state to a set of states
-        
+
         transition = {
             state: {
                 action: str,
@@ -67,39 +79,48 @@ class MDP:
             acc += weight
             if choice < acc:
                 return state
-    
+
     def choose_action(self,state_tree,state):
         current_state = None
         if 'N' in state_tree.keys():
             print(f'State: {state} simulating with no action.\n')
             current_state = self.simulate_state(state_tree['N'])
-        else: 
+        else:
             action = input(f'State {state}, please select an action: {list(state_tree.keys())}\n')
             current_state = self.simulate_state(state_tree.get(action,{}))
         return current_state
 
     def continue_simulation(self,simulated):
-        decision = input(f'Simulated states are: {simulated}. Do you whish to continue? Y/N\n')
+        print(f'Simulated states are: {simulated}.')
+        if self.has_reward:
+            print(f'the current reward is {self.reward}')
+        decision = input('Do you whish to continue? Y/N\n')
+
         if decision.capitalize() == 'Y':
             return True
         return False
-        
+
 
     def simulate(self, show=True):
-        if not self.initial_state: 
+        if not self.initial_state:
             raise ValueError('No initial state detected, please review your mdp definition')
         continue_sim = True
         print(f'Starting simulation, Initial state: {self.initial_state}')
+        if self.has_reward:
+            print(f'the current reward is {self.reward}')
         simulated_states = [self.initial_state]
         if show:
             self.show_simulation(simulated_states)
         state_tree = self.transitions.get(self.initial_state,{})
         current_state = self.initial_state
-        
+
         while continue_sim and state_tree:
-            current_state = self.choose_action(state_tree,current_state)
-            if not current_state:
+            next_state = self.choose_action(state_tree,current_state)
+            if not next_state:
                 break
+            if self.has_reward:
+                self.reward += self.states[current_state]
+            current_state = next_state
             simulated_states.append(current_state)
             if show:
                 self.show_simulation(simulated_states)
@@ -110,13 +131,13 @@ class MDP:
             import matplotlib.pyplot as plt
             plt.show(block=True)
         return simulated_states
-                
-
-                
 
 
 
-                
+
+
+
+
 
 
 

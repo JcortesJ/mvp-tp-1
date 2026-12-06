@@ -26,6 +26,24 @@ class gramListener(ParseTreeListener):
         pass
 
 
+    # Enter a parse tree produced by gramParser#defstatesrewards.
+    def enterDefstatesrewards(self, ctx:gramParser.DefstatesrewardsContext):
+        pass
+
+    # Exit a parse tree produced by gramParser#defstatesrewards.
+    def exitDefstatesrewards(self, ctx:gramParser.DefstatesrewardsContext):
+        pass
+
+
+    # Enter a parse tree produced by gramParser#defstatesnorewards.
+    def enterDefstatesnorewards(self, ctx:gramParser.DefstatesnorewardsContext):
+        pass
+
+    # Exit a parse tree produced by gramParser#defstatesnorewards.
+    def exitDefstatesnorewards(self, ctx:gramParser.DefstatesnorewardsContext):
+        pass
+
+
     # Enter a parse tree produced by gramParser#defactions.
     def enterDefactions(self, ctx:gramParser.DefactionsContext):
         pass

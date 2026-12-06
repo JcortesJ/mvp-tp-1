@@ -4,22 +4,26 @@ program
     : defstates defactions transitions EOF
     ;
 
-defstates : STATES ID (',' ID)* ';';
+defstates : defstatesrewards | defstatesnorewards;
+defstatesrewards : STATES ID ':' INT (',' ID ':' INT)* ';';
+defstatesnorewards : STATES ID (',' ID)* ';';
+
 defactions : ACTIONS ID (',' ID)* ';';
 
 transitions : trans (trans)* ;
-            
+
 
 trans : transact | transnoact;
 
-transact : ID '[' ID ']' FLECHE INT ':' ID 
+transact : ID '[' ID ']' FLECHE INT ':' ID
     ('+' INT ':' ID)* ';';
-transnoact : ID FLECHE INT ':' ID 
+transnoact : ID FLECHE INT ':' ID
     ('+' INT ':' ID)* ';'
 ;
 
 
 STATES : 'States';
+REWARDS : 'rewards';
 ACTIONS : 'Actions' ;
 TRANSITION : 'transition' ;
 DPOINT : ':' ;
@@ -33,8 +37,3 @@ RCROCH : ']' ;
 INT : [0-9]+ ;
 ID: [a-zA-Z_][a-zA-Z_0-9]* ;
 WS: [ \t\n\r\f]+ -> skip ;
-
-
-
-
-
