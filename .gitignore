@@ -17,3 +17,6 @@ __pycache__/
 flake.lock
 flake.nix
 uv.lock
+
+# AGENTS
+PLAN*.md
