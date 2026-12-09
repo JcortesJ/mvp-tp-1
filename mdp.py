@@ -60,6 +60,7 @@ def main():
     print(printer.mdp.states)
     simulated = printer.mdp.simulate(show=True)
     print(f'Simulated states in order: {simulated} with reward value {printer.mdp.reward}')
+    printer.mdp.keep_window_open()
 
 
 if __name__ == '__main__':

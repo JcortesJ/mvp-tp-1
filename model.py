@@ -1,5 +1,6 @@
 import io
 import random
+import textwrap
 from ast import List
 
 import matplotlib.image as mpimg
@@ -126,19 +127,13 @@ class MDP:
                 self.show_simulation(simulated_states)
             state_tree = self.transitions.get(current_state,{})
             continue_sim = self.continue_simulation(simulated_states)
-
-        if show:
-            import matplotlib.pyplot as plt
-            plt.show(block=True)
         return simulated_states
 
-
-
-
-
-
-
-
+    def keep_window_open(self):
+        """Block until the user closes the simulation window."""
+        print('Close the window to exit.')
+        plt.ioff()
+        plt.show()
 
 
 
@@ -188,11 +183,14 @@ class MDP:
         png = self.to_graphviz(simulated[-1], simulated[:-1]).pipe(format='png')
         img = mpimg.imread(io.BytesIO(png), format='png')
         plt.ion()
-        plt.figure('MDP simulation', figsize=(9, 6))
+        fig = plt.figure('MDP simulation', figsize=(9, 6))
         plt.clf()
         plt.imshow(img)
         plt.axis('off')
-        plt.title(' → '.join(simulated))
+        trace = textwrap.fill(' → '.join(simulated), width=40)
+        fig.text(0.01, 0.99, f'Trace\n{trace}', ha='left', va='top',
+                 family='monospace', fontsize=9,
+                 bbox=dict(boxstyle='round', facecolor='white', edgecolor='gray'))
         plt.show(block=False)
         plt.pause(0.1)
 
