@@ -1,9 +1,19 @@
+#python
 __pycache__/
 .venv/
 .venv.backup-*/
 .direnv/
 .ruff_cache/
-*.py[cod]
-*.html
+
+# ides
 .zed/
 .envrc
+.vscode/
+*.py[cod]
+*.html
+.DS_STORE/
+
+# uv 
+flake.lock
+flake.nix
+uv.lock
