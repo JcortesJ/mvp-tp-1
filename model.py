@@ -133,6 +133,24 @@ class MDP:
         return simulated_states
 
 
+    def reverse_transitions(self):
+        reverse = {}
+
+        for source, dest in self.transitions.items():
+            for state, way in dest.items():
+                for action, w in way.items():
+                    reverse.setdefault(state, {})
+                    reverse[state].setdefault(source, {})
+                    reverse[state][source][action] = w
+
+        return reverse
+
+
+
+
+
+
+
 
 
 
