@@ -145,6 +145,67 @@ class MDP:
 
         return reverse
 
+    def s_i(self, state):
+        reverse = self.reverse_transitions()
+        s_i = set()
+
+        def dfs(current):
+            if current in s_i:
+                return
+
+            s_i.add(current)
+
+            for predecessor in reverse.get(current, {}):
+                dfs(predecessor)
+
+        s_i = dfs(state)
+        return s_i
+
+    def s_0(self, state):
+        s_0 = set()
+        s_i = self.s_i(state)
+        for s in self.states:
+            if s not in s_i:
+                s_0.add(s)
+        return s_0
+
+    def action_successors(self, state, action):
+        successors = set()
+
+        for dest, actions in self.transitions[state].items():
+            if action in actions and actions[action] > 0:
+                successors.add(dest)
+
+        return successors
+
+
+    def s_1(self, state):
+        candidates = self.s_i(state)
+
+        reverse = self.reverse_transitions()
+
+        def dfs(state):
+            if state in s_1:
+                return
+            s_1.add(state)
+
+            for predecessor, way in reverse.get(state, {}).items():
+                if predecessor not in candidates:
+                    continue
+                for action, w in way.items():
+                    successors = self.action_successors(predecessor, action)
+
+                    if successors.issubset(candidates):
+                        dfs(predecessor)
+                        break
+
+        while True:
+            s_1 = set()
+            dfs(state)
+            if s_1 == candidates: break
+
+            candidates = s_1
+
 
 
 
