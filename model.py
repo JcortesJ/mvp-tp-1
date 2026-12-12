@@ -303,6 +303,22 @@ class MDP:
 
         return dict(zip(states, result.x))
 
+    def P_min(self, state):
+
+        A, b, states = self.build_pmax_system(state)
+
+        result = linprog(
+            c=np.ones(len(states)),
+            A_ub=A,
+            b_ub=b,
+            bounds=(None, None),
+            method="highs"
+        )
+
+        if not result.success:
+            raise RuntimeError(result.message)
+
+        return dict(zip(states, result.x))
 
 
 
