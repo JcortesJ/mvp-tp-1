@@ -4,7 +4,9 @@ from ast import List
 
 import matplotlib.image as mpimg
 import matplotlib.pyplot as plt
+import numpy as np
 from graphviz import Digraph
+from scipy.optimize import linprog
 
 
 class MDP:
@@ -136,12 +138,14 @@ class MDP:
     def reverse_transitions(self):
         reverse = {}
 
-        for source, dest in self.transitions.items():
-            for state, way in dest.items():
-                for action, w in way.items():
-                    reverse.setdefault(state, {})
-                    reverse[state].setdefault(source, {})
-                    reverse[state][source][action] = w
+        for source, actions in self.transitions.items():
+            for action, destinations in actions.items():
+                for dest, w in destinations.items():
+
+                    if w > 0:
+                        reverse.setdefault(dest, {})
+                        reverse[dest].setdefault(source, {})
+                        reverse[dest][source][action] = w
 
         return reverse
 
@@ -158,7 +162,8 @@ class MDP:
             for predecessor in reverse.get(current, {}):
                 dfs(predecessor)
 
-        s_i = dfs(state)
+        dfs(state)
+
         return s_i
 
     def s_0(self, state):
@@ -170,30 +175,33 @@ class MDP:
         return s_0
 
     def action_successors(self, state, action):
-        successors = set()
-
-        for dest, actions in self.transitions[state].items():
-            if action in actions and actions[action] > 0:
-                successors.add(dest)
-
-        return successors
+        return {
+            dest
+            for dest, w in self.transitions[state][action].items()
+            if w > 0
+        }
 
 
     def s_1(self, state):
         candidates = self.s_i(state)
-
         reverse = self.reverse_transitions()
 
-        def dfs(state):
-            if state in s_1:
+        def dfs(current):
+            if current in s_1:
                 return
-            s_1.add(state)
 
-            for predecessor, way in reverse.get(state, {}).items():
+            s_1.add(current)
+
+            for predecessor, way in reverse.get(current, {}).items():
+
                 if predecessor not in candidates:
                     continue
+
                 for action, w in way.items():
-                    successors = self.action_successors(predecessor, action)
+
+                    successors = self.action_successors(
+                        predecessor, action
+                    )
 
                     if successors.issubset(candidates):
                         dfs(predecessor)
@@ -201,12 +209,99 @@ class MDP:
 
         while True:
             s_1 = set()
+
             dfs(state)
-            if s_1 == candidates: break
+
+            if s_1 == candidates:
+                return s_1
 
             candidates = s_1
 
 
+    def partition_max(self, state):
+        s_i = self.s_i(state)
+
+        s_0 = set(self.states) - s_i
+        s_1 = self.s_1(state)
+        s_unknown = s_i - s_1
+
+        return s_0, s_1, s_unknown
+
+
+    def build_pmax_system(self, state):
+
+        s_0, s_1, s_unknown = self.partition_max(state)
+
+        states = list(self.states)
+
+        index = {
+            s: i for i, s in enumerate(states)
+        }
+
+        n = len(states)
+
+        k = sum(
+            len(actions)
+            for actions in self.transitions.values()
+        )
+
+        A = np.zeros((k + 2*n, n))
+        b = np.zeros(k + 2*n)
+
+        i = 0
+
+        for s, actions in self.transitions.items():
+
+            for action, destinations in actions.items():
+
+                A[i, index[s]] = 1
+
+                total = sum(destinations.values())
+
+                if total <= 0 or any(w < 0 for w in destinations.values()):
+                    raise ValueError(f"Invalid weights: {s}, {action}")
+
+                for dest, w in destinations.items():
+
+                    probability = w / total
+
+                    if dest in s_unknown:
+                        A[i, index[dest]] -= probability
+
+                    elif dest in s_1:
+                        b[i] += probability
+
+                i += 1
+
+        for s in states:
+
+            A[i, index[s]] = 1
+            A[i+1, index[s]] = -1
+
+            b[i] = 1 if s in s_1 else 0
+            b[i+1] = 0 if s in s_0 else -1
+
+            i += 2
+
+        return A, b, states
+
+
+    def P_max(self, state):
+
+        A, b, states = self.build_pmax_system(state)
+
+        result = linprog(
+            c=np.ones(len(states)),
+            A_ub=-A,
+            b_ub=-b,
+            bounds=(None, None),
+            method="highs"
+        )
+
+        if not result.success:
+            raise RuntimeError(result.message)
+
+        return dict(zip(states, result.x))
 
 
 

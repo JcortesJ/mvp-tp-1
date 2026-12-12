@@ -58,8 +58,9 @@ def main():
     print("MDP:")
     print(printer.mdp.transitions)
     print(printer.mdp.states)
-    simulated = printer.mdp.simulate(show=True)
-    print(f'Simulated states in order: {simulated} with reward value {printer.mdp.reward}')
+    print(printer.mdp.P_max("S3"))
+    # simulated = printer.mdp.simulate(show=True)
+    # print(f'Simulated states in order: {simulated} with reward value {printer.mdp.reward}')
 
 
 if __name__ == '__main__':
