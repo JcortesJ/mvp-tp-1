@@ -1,7 +1,7 @@
 import io
 import random
 import textwrap
-from ast import List
+from typing import List
 
 import matplotlib.image as mpimg
 import matplotlib.pyplot as plt
@@ -131,8 +131,15 @@ class MDP:
             continue_sim = self.continue_simulation(simulated_states)
         return simulated_states
 
+    def keep_window_open(self):
+        """Block until the user closes the simulation window."""
+        print('Close the window to exit.')
+        plt.ioff()
+        plt.show()
 
     def reverse_transitions(self):
+        """Invert the transitions: {target: {source: {action: weight}}}.
+        The direct predecessors of t are reverse.get(t, {}).keys()."""
         reverse = {}
 
         for source, actions in self.transitions.items():
@@ -145,6 +152,17 @@ class MDP:
                         reverse[dest][source][action] = w
 
         return reverse
+
+    def get_states_of_interest(self, targets):
+        """Return the states S1, S0 and S_q"""
+        unknown = set(targets) - self.states.keys()
+        if unknown:
+            raise ValueError(f'Unknown states: {sorted(unknown)}')
+        reach = set().union(*(self.s_i(t) for t in targets))
+        S1 = set(targets)
+        S0 = set(self.states) - reach
+        S_q = [s for s in self.states if s in reach and s not in S1]
+        return S1, S0, S_q
 
     def s_i(self, state):
         reverse = self.reverse_transitions()
