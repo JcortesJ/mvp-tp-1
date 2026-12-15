@@ -1,7 +1,7 @@
 import io
 import random
 import textwrap
-from ast import List
+from typing import List
 
 import matplotlib.image as mpimg
 import matplotlib.pyplot as plt
@@ -136,16 +136,37 @@ class MDP:
         plt.show()
 
     def reverse_transitions(self):
+        """Invert the transitions: {target: {source: {action: weight}}}.
+        The direct predecessors of t are reverse.get(t, {}).keys()."""
         reverse = {}
 
-        for source, dest in self.transitions.items():
-            for state, way in dest.items():
-                for action, w in way.items():
-                    reverse.setdefault(state, {})
-                    reverse[state].setdefault(source, {})
-                    reverse[state][source][action] = w
+        for source, actions in self.transitions.items():
+            for action, targets in actions.items():
+                for target, w in targets.items():
+                    reverse.setdefault(target, {})
+                    reverse[target].setdefault(source, {})
+                    reverse[target][source][action] = w
 
         return reverse
+
+    def get_states_of_interest(self, targets):
+        """Return the states S1, S0 and S_q"""
+        unknown = set(targets) - self.states.keys()
+        if unknown:
+            raise ValueError(f'Unknown states: {sorted(unknown)}')
+        reverse = self.reverse_transitions()
+        reach = set(targets)
+        pending = list(targets)
+        while pending:
+            state = pending.pop()
+            for source in reverse.get(state, {}):
+                if source not in reach:
+                    reach.add(source)
+                    pending.append(source)
+        S1 = set(targets)
+        S0 = set(self.states) - reach
+        S_q = [s for s in self.states if s in reach and s not in S1]
+        return S1, S0, S_q
 
 
 

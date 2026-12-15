@@ -1,0 +1,11 @@
+States II, CI, AI, CC, CA, AC, AA, F, Bot;
+Actions a;
+II -> 2:CI + 1:AI;
+CI -> 2:CC + 1:CA;
+AI -> 2:AC + 1:AA;
+CC -> 1:F + 1:Bot;
+CA -> 1:F;
+AC -> 1:F;
+AA -> 1:Bot;
+F -> 1:F;
+Bot -> 1:Bot;
