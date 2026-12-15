@@ -1,3 +1,4 @@
+import math
 import warnings
 
 import numpy as np
@@ -69,3 +70,32 @@ def reach_iterative(mdp, targets, n=None, eps=1e-10, max_iter=10_000):
         if n is None:
             warnings.warn(f"No convergence after {max_iter} iterations")
     return history[-1], history
+
+
+def expected_reward(mdp, targets, method="linear", eps=1e-10, max_iter=10_000):
+    """Return the expected reward until reaching targets from each state,
+    0 in targets and math.inf if the probability of reaching them is < 1"""
+    if not mdp.has_reward:
+        raise ValueError("The model does not declare rewards")
+    probabilities = reach_linear(mdp, targets)
+    S1 = set(targets)
+    R = [s for s in mdp.states if s not in S1 and probabilities[s] > 1 - 1e-12]
+    A, _ = build_A_b(mdp, S1, R)
+    rew = np.array([mdp.states[s] for s in R], dtype=float)
+    if method == "linear":
+        x = np.linalg.solve(np.eye(len(R)) - A, rew)
+    elif method == "iterative":
+        x = np.zeros(len(R))
+        for _ in range(max_iter):
+            new_x = A @ x + rew
+            change = np.max(np.abs(new_x - x), initial=0)
+            x = new_x
+            if change < eps:
+                break
+        else:
+            warnings.warn(f"No convergence after {max_iter} iterations")
+    else:
+        raise ValueError(f"Unknown method: {method}")
+    result = {s: 0.0 if s in S1 else math.inf for s in mdp.states}
+    result.update({s: float(v) for s, v in zip(R, x)})
+    return result
