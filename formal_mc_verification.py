@@ -4,7 +4,7 @@ from typing import Dict, List, Optional, Set, Tuple
 
 import numpy as np
 
-from mdp import MDP
+from model import MDP
 
 
 def check_markov_chain(mdp: MDP) -> None:
