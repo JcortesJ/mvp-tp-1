@@ -26,7 +26,7 @@ class MDP:
     def set_initial_distribution(self, initial_distribution):
         self.initial_distribution = initial_distribution
 
-    def set_states(self, states, rewards = None):
+    def set_states(self, states, rewards=None):
 
         values = [None for _ in range(len(states))] if not rewards else rewards
         self.states = dict(zip(states, values))
@@ -41,82 +41,98 @@ class MDP:
         for i in range(len(ids)):
             self.states[ids[i]] = weights[i]
 
-
-
-    def add_transition(self, state1:str, states:List, weights:List, action:str):
+    def add_transition(self, state1: str, states: List, weights: List, action: str):
         """Add a transition using a defined action from a source state to a set of states
-
-        transition = {
+        It may sound complex but this is the way we store transitions in our code, it includes states, actions and transitions
+        transitions = {
             state: {
-                action: str,
-                poids: int
-                }
+                action (may be N if it is a M.C): {
+                    state : {
+                        weight
+                    },
+                    ...
+                },
+                ...
             }
         """
-        existing_actions = self.transitions.get(state1,{}).keys()
+        existing_actions = self.transitions.get(state1, {}).keys()
         # check if the new action violates any rule
-        if action != 'N' and 'N' in existing_actions:
-            raise ValueError(f'States without actions cannot receive an action {list(existing_actions)} != {action}')
-        elif action == 'N' and 'N' not in existing_actions and len(existing_actions)>0:
-            raise ValueError(f'States with defined actions cannot have a transition without actions {list(existing_actions)} != {action}')
+        if action != "N" and "N" in existing_actions:
+            raise ValueError(
+                f"States without actions cannot receive an action {list(existing_actions)} != {action}"
+            )
+        elif (
+            action == "N" and "N" not in existing_actions and len(existing_actions) > 0
+        ):
+            raise ValueError(
+                f"States with defined actions cannot have a transition without actions {list(existing_actions)} != {action}"
+            )
         # if not we can add the action and its transitions
         else:
             final_transitions = {}
-            for state,weight in zip(states,weights):
+            for state, weight in zip(states, weights):
                 final_transitions[state] = weight
-            existing = self.transitions.get(state1,{}).get(action,{})
+            existing = self.transitions.get(state1, {}).get(action, {})
             final_transitions = existing | final_transitions
-            self.transitions[state1] = self.transitions.get(state1,{}) | {action:final_transitions}
+            self.transitions[state1] = self.transitions.get(state1, {}) | {
+                action: final_transitions
+            }
 
-    def simulate_state(self,state_tree:dict,):
+    def simulate_state(
+        self,
+        state_tree: dict,
+    ):
         """Simulates a transition using a defined action and evaluating a probability in the prefered action"""
         if not state_tree:
             return None
         total_weight = sum(list(state_tree.values()))
         choice = random.random() * total_weight
         acc = 0
-        for state,weight in state_tree.items():
+        for state, weight in state_tree.items():
             acc += weight
             if choice < acc:
                 return state
 
-    def choose_action(self,state_tree,state):
+    def choose_action(self, state_tree, state):
         current_state = None
-        if 'N' in state_tree.keys():
-            print(f'State: {state} simulating with no action.\n')
-            current_state = self.simulate_state(state_tree['N'])
+        if "N" in state_tree.keys():
+            print(f"State: {state} simulating with no action.\n")
+            current_state = self.simulate_state(state_tree["N"])
         else:
-            action = input(f'State {state}, please select an action: {list(state_tree.keys())}\n')
-            current_state = self.simulate_state(state_tree.get(action,{}))
+            action = input(
+                f"State {state}, please select an action: {list(state_tree.keys())}\n"
+            )
+            current_state = self.simulate_state(state_tree.get(action, {}))
         return current_state
 
-    def continue_simulation(self,simulated):
-        print(f'Simulated states are: {simulated}.')
+    def continue_simulation(self, simulated):
+        print(f"Simulated states are: {simulated}.")
         if self.has_reward:
-            print(f'the current reward is {self.reward}')
-        decision = input('Do you whish to continue? Y/N\n')
+            print(f"the current reward is {self.reward}")
+        decision = input("Do you whish to continue? Y/N\n")
 
-        if decision.capitalize() == 'Y':
+        if decision.capitalize() == "Y":
             return True
         return False
 
-
     def simulate(self, show=True):
         if not self.initial_state:
-            raise ValueError('No initial state detected, please review your mdp definition')
+            raise ValueError(
+                "No initial state detected, please review your mdp definition"
+            )
         continue_sim = True
-        print(f'Starting simulation, Initial state: {self.initial_state}')
+        print(f"Starting simulation, Initial state: {self.initial_state}")
         if self.has_reward:
-            print(f'the current reward is {self.reward}')
+            print(f"the current reward is {self.reward}")
         simulated_states = [self.initial_state]
         visualization = Visualization(self)
         if show:
             visualization.show_simulation(simulated_states)
-        state_tree = self.transitions.get(self.initial_state,{})
+        state_tree = self.transitions.get(self.initial_state, {})
         current_state = self.initial_state
 
         while continue_sim and state_tree:
-            next_state = self.choose_action(state_tree,current_state)
+            next_state = self.choose_action(state_tree, current_state)
             if not next_state:
                 break
             reward = self.states[current_state]
@@ -126,7 +142,7 @@ class MDP:
             simulated_states.append(current_state)
             if show:
                 visualization.show_simulation(simulated_states)
-            state_tree = self.transitions.get(current_state,{})
+            state_tree = self.transitions.get(current_state, {})
             continue_sim = self.continue_simulation(simulated_states)
         return simulated_states
 
@@ -150,7 +166,7 @@ class MDP:
         """Return the states S1, S0 and S_q"""
         unknown = set(targets) - self.states.keys()
         if unknown:
-            raise ValueError(f'Unknown states: {sorted(unknown)}')
+            raise ValueError(f"Unknown states: {sorted(unknown)}")
         reach = set().union(*(self.s_i(t) for t in targets))
         S1 = set(targets)
         S0 = set(self.states) - reach
@@ -183,12 +199,7 @@ class MDP:
         return s_0
 
     def action_successors(self, state, action):
-        return {
-            dest
-            for dest, w in self.transitions[state][action].items()
-            if w > 0
-        }
-
+        return {dest for dest, w in self.transitions[state][action].items() if w > 0}
 
     def s_1(self, state):
         candidates = self.s_i(state)
@@ -207,9 +218,7 @@ class MDP:
 
                 for action, w in way.items():
 
-                    successors = self.action_successors(
-                        predecessor, action
-                    )
+                    successors = self.action_successors(predecessor, action)
 
                     if successors.issubset(candidates):
                         dfs(predecessor)
@@ -225,7 +234,6 @@ class MDP:
 
             candidates = s_1
 
-
     def partition_max(self, state):
         s_i = self.s_i(state)
 
@@ -235,26 +243,20 @@ class MDP:
 
         return s_0, s_1, s_unknown
 
-
     def build_pmax_system(self, state):
 
         s_0, s_1, s_unknown = self.partition_max(state)
 
         states = list(self.states)
 
-        index = {
-            s: i for i, s in enumerate(states)
-        }
+        index = {s: i for i, s in enumerate(states)}
 
         n = len(states)
 
-        k = sum(
-            len(actions)
-            for actions in self.transitions.values()
-        )
+        k = sum(len(actions) for actions in self.transitions.values())
 
-        A = np.zeros((k + 2*n, n))
-        b = np.zeros(k + 2*n)
+        A = np.zeros((k + 2 * n, n))
+        b = np.zeros(k + 2 * n)
 
         i = 0
 
@@ -284,15 +286,14 @@ class MDP:
         for s in states:
 
             A[i, index[s]] = 1
-            A[i+1, index[s]] = -1
+            A[i + 1, index[s]] = -1
 
             b[i] = 1 if s in s_1 else 0
-            b[i+1] = 0 if s in s_0 else -1
+            b[i + 1] = 0 if s in s_0 else -1
 
             i += 2
 
         return A, b, states
-
 
     def P_max(self, state):
 
@@ -303,7 +304,7 @@ class MDP:
             A_ub=-A,
             b_ub=-b,
             bounds=(None, None),
-            method="highs"
+            method="highs",
         )
 
         if not result.success:
@@ -316,11 +317,7 @@ class MDP:
         A, b, states = self.build_pmax_system(state)
 
         result = linprog(
-            c=np.ones(len(states)),
-            A_ub=A,
-            b_ub=b,
-            bounds=(None, None),
-            method="highs"
+            c=np.ones(len(states)), A_ub=A, b_ub=b, bounds=(None, None), method="highs"
         )
 
         if not result.success:
