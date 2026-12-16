@@ -4,6 +4,7 @@ __pycache__/
 .venv.backup-*/
 .direnv/
 .ruff_cache/
+ex_smc.py
 
 # ides
 .zed/
