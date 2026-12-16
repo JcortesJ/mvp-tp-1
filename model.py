@@ -1,13 +1,10 @@
-import io
 import random
-import textwrap
 from typing import List
 
-import matplotlib.image as mpimg
-import matplotlib.pyplot as plt
 import numpy as np
-from graphviz import Digraph
 from scipy.optimize import linprog
+
+from graphics import Visualization
 
 
 class MDP:
@@ -112,8 +109,9 @@ class MDP:
         if self.has_reward:
             print(f'the current reward is {self.reward}')
         simulated_states = [self.initial_state]
+        visualization = Visualization(self)
         if show:
-            self.show_simulation(simulated_states)
+            visualization.show_simulation(simulated_states)
         state_tree = self.transitions.get(self.initial_state,{})
         current_state = self.initial_state
 
@@ -121,21 +119,16 @@ class MDP:
             next_state = self.choose_action(state_tree,current_state)
             if not next_state:
                 break
-            if self.has_reward:
-                self.reward += self.states[current_state]
+            reward = self.states[current_state]
+            if reward is not None:
+                self.reward += reward
             current_state = next_state
             simulated_states.append(current_state)
             if show:
-                self.show_simulation(simulated_states)
+                visualization.show_simulation(simulated_states)
             state_tree = self.transitions.get(current_state,{})
             continue_sim = self.continue_simulation(simulated_states)
         return simulated_states
-
-    def keep_window_open(self):
-        """Block until the user closes the simulation window."""
-        print('Close the window to exit.')
-        plt.ioff()
-        plt.show()
 
     def reverse_transitions(self):
         """Invert the transitions: {target: {source: {action: weight}}}.
@@ -334,75 +327,6 @@ class MDP:
             raise RuntimeError(result.message)
 
         return dict(zip(states, result.x))
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-    def to_graphviz(self, current=None, visited=()):
-        """Build a graphviz Digraph of the MDP.
-
-        States are circles, actions are small black dots between a state and its
-        targets ('N' transitions go straight to the targets). Weights are
-        normalised to probabilities. `current` is filled in red and `visited`
-        states are filled in light blue (used to follow a simulation).
-        """
-        g = Digraph('MDP', graph_attr={'rankdir': 'LR'}, node_attr={'shape': 'circle'})
-        for s in self.states or []:
-            if s == current:
-                g.node(s, style='filled', fillcolor='tomato')
-            elif s in visited:
-                g.node(s, style='filled', fillcolor='lightblue')
-            else:
-                g.node(s)
-        for state, actions in self.transitions.items():
-            for action, targets in actions.items():
-                total = sum(targets.values())
-                if action == 'N':
-                    src = state
-                else:
-                    src = f'{state}_{action}'
-                    g.node(src, label='', shape='point', width='0.12')
-                    g.edge(state, src, label=action)
-                for target, weight in targets.items():
-                    g.edge(src, target, label=f'{weight / total:.2g}')
-        return g
-
-    def draw(self, path=None):
-        """Represent the MDP defined by the grammar. Saves a PNG at `path`
-        (without extension) if given, otherwise opens it in the system viewer."""
-        g = self.to_graphviz()
-        if path:
-            g.render(path, format='png', cleanup=True)
-        else:
-            g.view(cleanup=True)
-
-    def show_simulation(self, simulated):
-        """Show the MDP in a matplotlib window with the simulated path highlighted
-        (last state in red, previous ones in blue). Non-blocking: reuses the same
-        window on every call, so it can be called after each simulation step."""
-        png = self.to_graphviz(simulated[-1], simulated[:-1]).pipe(format='png')
-        img = mpimg.imread(io.BytesIO(png), format='png')
-        plt.ion()
-        fig = plt.figure('MDP simulation', figsize=(9, 6))
-        plt.clf()
-        plt.imshow(img)
-        plt.axis('off')
-        trace = textwrap.fill(' → '.join(simulated), width=40)
-        fig.text(0.01, 0.99, f'Trace\n{trace}', ha='left', va='top',
-                 family='monospace', fontsize=9,
-                 bbox=dict(boxstyle='round', facecolor='white', edgecolor='gray'))
-        plt.show(block=False)
-        plt.pause(0.1)
 
     def __str__(self):
         return f"States: {self.states}\nActions: {self.actions}\nInitial State: {self.initial_state}\nInitial Distribution: {self.initial_distribution}\nTransitions: \n"

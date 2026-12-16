@@ -5,6 +5,7 @@ from antlr4 import *
 from gramLexer import gramLexer
 from gramListener import gramListener
 from gramParser import gramParser
+from graphics import Visualization
 from model import MDP
 
 
@@ -61,7 +62,7 @@ def main():
     simulated = printer.mdp.simulate(show=True)
     #print(f'P_max(S3): {printer.mdp.P_max("S3")}')
     print(f'Simulated states in order: {simulated} with reward value {printer.mdp.reward}')
-    printer.mdp.keep_window_open()
+    Visualization(printer.mdp).keep_window_open()
 
 if __name__ == '__main__':
     main()
